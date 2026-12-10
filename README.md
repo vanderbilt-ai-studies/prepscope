@@ -37,5 +37,5 @@ For my baseline comparison, I plan to run a blind human evaluation where I mix m
 
 ## Links
 * [Project Specification](./SPEC.md)
-* [Agent Directions](./CLAUDE.md)
+* [Agent Directions](./CLAUD.md)
 * [Evaluation Notes](./results/evaluation_notes.md)
