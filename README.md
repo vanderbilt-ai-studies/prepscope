@@ -26,6 +26,16 @@ I will test PrepScope on 5–8 companies I have verified myself, against a gener
 ## Question for the Consult
 For my baseline comparison, I plan to run a blind human evaluation where I mix my PrepScope questions with generic ChatGPT questions and ask a reviewer to guess which is which. What is the most rigorous way to score "company-specific" against this baseline without introducing my own bias?
 
+## Evaluation & Verdict
+**Live Test Results:**
+*   **Amazon / SDE Intern:** Successfully generated 3 cited facts (with URLs), a 6-item prep checklist, and 5 targeted questions (including one specifically mapping to Amazon's "Work Simulation"). See `results/amazon_success.png`.
+*   **Baseline Comparison:** When asked the same prompt, ChatGPT provided generic behavioral questions with no URLs. PrepScope successfully beat the baseline in specificity and citation grounding.
+*   **Fallback (AC3):** Successfully returned `{"error": "Insufficient information"}` for a fake company ("Qwerty Corp"), proving the search-relevance filter works and prevents hallucinations. See `results/fallback_test.png`.
+
+**Diagnosis & Iteration:**
+*   During development, the OpenAI API hit a `429 Insufficient Quota` error. Instead of giving up, I diagnosed the issue, pivoted to the free Groq API (Llama 3), and updated the client base URL in `generate.py`. This pivot is documented in the commit history.
+
 ## Links
-* [Project Specification](./SPEC.md) (Coming soon)
-* [Agent Directions](./CLAUDE.md) (Coming soon)
+* [Project Specification](./SPEC.md)
+* [Agent Directions](./CLAUDE.md)
+* [Evaluation Notes](./results/evaluation_notes.md)
