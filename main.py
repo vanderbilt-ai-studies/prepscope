@@ -1,69 +1,72 @@
 """PrepScope command-line interface.
 
-Prompts for a company and role, then prints the top 5 raw web search
-results (title, URL, short snippet) from Tavily.
+Prompts for a company and role, searches the web (search.py), then has an
+LLM turn the results into a cited prep brief (generate.py). The brief is
+printed to the console as JSON.
 
 Usage:
     python main.py
+    python main.py > brief.json      # prompts and progress go to stderr
+
+Exit codes:
+    0  brief generated
+    1  error (missing API key, search or generation failure, cancelled)
+    2  insufficient information (fallback JSON was printed)
 """
 
 from __future__ import annotations
 
+import json
 import sys
-import textwrap
 
 from dotenv import load_dotenv
 
-from search import MissingAPIKeyError, SearchAPIError, get_company_data
+import generate
+import search
 
-SNIPPET_CHARS = 200
+
+def status(msg: str) -> None:
+    """Progress messages go to stderr so stdout is pure JSON."""
+    print(msg, file=sys.stderr)
 
 
 def prompt(label: str) -> str:
     while True:
-        value = input(f"{label}: ").strip()
+        print(f"{label}: ", end="", file=sys.stderr, flush=True)
+        value = input().strip()
         if value:
             return value
-        print(f"{label} can't be empty. Please try again.")
-
-
-def print_results(company: str, role: str, results: list[dict]) -> None:
-    print(f"\nTop {len(results)} search results for {company} / {role}\n")
-    for i, r in enumerate(results, 1):
-        print(f"{i}. {r['title']}")
-        print(f"   URL: {r['url']}")
-        if r["snippet"]:
-            snippet = textwrap.shorten(r["snippet"], width=SNIPPET_CHARS, placeholder="...")
-            print(textwrap.indent(textwrap.fill(snippet, width=80), "   "))
-        print()
+        status(f"{label} can't be empty. Please try again.")
 
 
 def main() -> int:
     load_dotenv()
-    print("PrepScope: company-specific interview prep\n")
+    status("PrepScope: company-specific interview prep\n")
 
     try:
         company = prompt("Company")
         role = prompt("Role")
     except (KeyboardInterrupt, EOFError):
-        print("\nCancelled.")
+        status("\nCancelled.")
         return 1
 
     try:
-        results = get_company_data(company, role)
-    except MissingAPIKeyError as e:
-        print(f"\nConfiguration error: {e}", file=sys.stderr)
+        status(f"\nSearching the web for {company} / {role}...")
+        results = search.get_company_data(company, role)
+        status("Generating brief...\n")
+        brief = generate.generate_prep_brief(results, company, role)
+    except (search.MissingAPIKeyError, generate.MissingAPIKeyError) as e:
+        status(f"Configuration error: {e}")
         return 1
-    except (SearchAPIError, ValueError) as e:
-        print(f"\nSearch error: {e}", file=sys.stderr)
+    except (search.SearchAPIError, generate.GenerationError, ValueError) as e:
+        status(f"Error: {e}")
+        return 1
+    except KeyboardInterrupt:
+        status("\nCancelled.")
         return 1
 
-    if not results:
-        print(f"\nNo search results found for {company} / {role}.")
-        return 0
-
-    print_results(company, role, results)
-    return 0
+    print(json.dumps(brief, indent=2, ensure_ascii=False))
+    return 2 if "error" in brief else 0
 
 
 if __name__ == "__main__":
