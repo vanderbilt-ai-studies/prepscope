@@ -1,4 +1,5 @@
 # prepscope
+Project Lead: Cullen Kehoe, cullen.t.kehoe@vanderbilt.edu
 Company-specific interview prep, with receipts
 # PrepScope
 
